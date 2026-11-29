@@ -1,59 +1,62 @@
 nvidia-p104-gen2 — copyright and third-party notices
 =====================================================
 
-This repository contains work in two copyright classes.
-
 1. Original work — MIT
 ----------------------
 
-Everything not listed under (2) is original work, licensed under the MIT
-License in LICENSE:
+Everything not listed under (2) or (3) is original work, under the MIT License
+in LICENSE:
 
-  * the code this project adds (nv_p104_write_bar0(), nv_force_p104_gen2(),
-    the watchdog, the probe / post-rm_init_adapter hooks);
-  * the documentation in README.md, patch/*.md and deb/readme.txt;
-  * the Debian packaging in deb/packaging/ (control, maintainer scripts,
-    DKMS override, systemd drop-in);
-  * the tools in patch/tools/ (mmio_test.c, linktest.sh, dump.sh,
-    rollback.sh, bwtest.cu).
+  * the code this project adds to the driver (nv_p104_write_bar0(),
+    nv_force_p104_gen2(), the watchdog and its per-device log table, the probe
+    and post-rm_init_adapter hooks);
+  * the documentation (README.md, RELEASE_NOTES.md, patch/*.md, deb/*.md,
+    deb/readme.txt);
+  * the Debian packaging in deb/packaging/ (control, maintainer scripts, the
+    driver.sh helper). The DKMS override itself is generated at install time and
+    is not shipped;
+  * the tools in patch/tools/.
 
   Copyright (c) 2026 The nvidia-p104-gen2 authors.
 
 2. NVIDIA open kernel-module source — MIT, redistributed
 --------------------------------------------------------
 
-patch/source/pristine/ and patch/source/patched/ each contain three files
-taken from the NVIDIA open GPU kernel modules version 580.178.04, as shipped
-by the Ubuntu package nvidia-dkms-580-server 580.178.04-0ubuntu0.26.04.1:
+patch/source/pristine/ and patch/source/patched/ each contain three files from
+the NVIDIA open GPU kernel modules 580.159.01, as the installer lays them down:
 
-    nvidia/nv-pci.c          SPDX-FileCopyrightText: Copyright (c) 2019-2025
-                             NVIDIA CORPORATION & AFFILIATES.
-                             SPDX-License-Identifier: MIT
-    nvidia/nv.c              SPDX-FileCopyrightText: Copyright (c) 1999-2025
-                             NVIDIA CORPORATION & AFFILIATES.
-                             SPDX-License-Identifier: MIT
-    common/inc/nv-pci.h      SPDX-FileCopyrightText: Copyright (c) 2019-2025
-                             NVIDIA CORPORATION & AFFILIATES.
-                             SPDX-License-Identifier: MIT
+    nvidia/nv-pci.c        SPDX-FileCopyrightText: Copyright (c) 2019-2025
+                           NVIDIA CORPORATION & AFFILIATES.  MIT
+    nvidia/nv.c            SPDX-FileCopyrightText: Copyright (c) 1999-2025
+                           NVIDIA CORPORATION & AFFILIATES.  MIT
+    common/inc/nv-pci.h    SPDX-FileCopyrightText: Copyright (c) 2019-2025
+                           NVIDIA CORPORATION & AFFILIATES.  MIT
 
-Each file keeps its original copyright and permission notice in its header.
-They are redistributed unmodified in source/pristine/, and with this project's
-modifications in source/patched/. The modifications are the original work
-described under (1).
+Each file keeps its own copyright and permission notice in its header. They are
+redistributed unmodified in source/pristine/, and with this project's
+modifications — the original work under (1) — in source/patched/. The unified
+diffs (patch/p104-gen2.patch, patch/diffs/*.diff) quote lines from those files as
+diff context; the quoted lines remain NVIDIA's under the same MIT terms.
 
-The unified diffs (patch/p104-gen2.patch and patch/diffs/*.diff) quote lines
-from those files as diff context. The quoted lines remain NVIDIA's under the
-same MIT terms.
-
-The MIT text that applies to both classes is reproduced verbatim in the header
-of every affected NVIDIA file and in LICENSE.
+About the capture: the three files come from NVIDIA's vGPU/KVM build,
+`NVIDIA-Linux-x86_64-580.159.01-vgpu-kvm.run` (`NV_VGPU_KVM_BUILD`) — a P104-100
+needs that driver, because the 580 branch refuses to drive this card with the open
+kernel module. The plain data-center 580.159.01 tree is not byte-identical to
+these files: the `#if defined(NV_VGPU_KVM_BUILD)` blocks around the SR-IOV probe
+path and the `nv_vgpukvm_kmalloc_limit` initialisation are NVIDIA's own code, in
+the KVM build and not in the data-center one. Nothing in the capture comes from a
+third-party patcher. The canonical patch applies to this stored capture with zero
+offsets and zero fuzz — the round trip in `patch/README.md` reproduces
+`source/patched/` byte for byte. On an installed tree that carries its own hunks in
+the same files, the same patch lands at offsets with no fuzz, which is accepted;
+that case is documented in `patch/README.md`.
 
 3. Not distributed here
 -----------------------
 
-The NVIDIA driver itself — the kernel module blobs and userspace libraries
-installed by nvidia-driver-580-server / nvidia-dkms-580-server — is not part
-of this repository and is not redistributed by it. The instructions in
-deb/readme.txt install that driver from the distribution archive, and your use
-of it is governed by the NVIDIA Software License that comes with it. The MIT
-grant above covers only this repository's contents.
+The NVIDIA driver itself — module blobs and userspace libraries installed by
+nvidia-installer or a distribution nvidia-dkms package — is not part of this
+repository and is not redistributed by it. deb/readme.txt assumes that driver is
+already installed and registered with DKMS; your use of it is governed by the
+NVIDIA Software License that ships with it. The MIT grant above covers only this
+repository's contents.

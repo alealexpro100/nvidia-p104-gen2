@@ -1,0 +1,31 @@
+[Unit]
+Description=P104 PCIe Gen2 unlock (pre-module re-latch + watchdog, companion to DKMS patch)
+# Must run BEFORE the nvidia module loads: an FLR with the core module bound
+# poisons the GPU FB-flush engine (Xid 158, only a power-cycle recovers), and
+# the vfio/mdev stack must never see a still-latched-low card either.
+# NOTE: DefaultDependencies=no is mandatory, not cosmetic: the default unit
+# graph implicitly orders services After=sysinit.target, while
+# systemd-modules-load.service runs Before=sysinit.target - with defaults
+# this unit cannot be ordered before the module load at all (with
+# Before=systemd-udev-trigger it formed a cycle and systemd silently dropped
+# the unit from the boot transaction - observed). Journal access is added
+# back explicitly.
+DefaultDependencies=no
+Wants=systemd-journald.socket
+After=systemd-journald.socket
+Before=systemd-modules-load.service nvidia-vgpu-mgr.service nvidia-persistenced.service pve-guests.service
+
+[Service]
+Type=simple
+# Type=simple is "started" at fork, so the boot-critical work (apply + FLR
+# re-latch, all settling done) runs in ExecStartPre - everything ordered
+# after us waits for the settled Gen2 link.
+ExecStartPre=/usr/local/bin/p104gen2 --once
+ExecStart=/usr/local/bin/p104gen2 --daemon --interval 5
+Restart=always
+RestartSec=2
+Nice=19
+# no capabilities needed beyond raw BAR0 access via sysfs (root)
+
+[Install]
+WantedBy=sysinit.target
